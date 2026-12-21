@@ -4,10 +4,12 @@
 package main
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -17,6 +19,40 @@ import (
 )
 
 var Version = "unknown"
+
+func initClient(config *config) *http.Client {
+	if config.MtlsCertFile == "" || config.MtlsKeyFile == "" {
+		return &http.Client{}
+	}
+
+	clientCert, err := tls.LoadX509KeyPair(config.MtlsCertFile, config.MtlsKeyFile)
+	if err != nil {
+		log.Fatal("Error loading client certificate:", err)
+	}
+
+	tlsConfig := &tls.Config{
+		Certificates: []tls.Certificate{clientCert},
+		MinVersion:   tls.VersionTLS13,
+	}
+	transport := &http.Transport{
+		TLSClientConfig: tlsConfig,
+		DialContext: (&net.Dialer{
+			Timeout:   5 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ResponseHeaderTimeout: 10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+		IdleConnTimeout:       90 * time.Second,
+		MaxIdleConns:          100,
+		MaxIdleConnsPerHost:   10,
+	}
+	client := &http.Client{
+		Transport: transport,
+		Timeout:   30 * time.Second,
+	}
+	return client
+}
 
 func main() {
 	if len(os.Args) > 1 && slices.Contains([]string{"--version", "-V"}, os.Args[1]) {
@@ -73,7 +109,7 @@ func main() {
 	fmt.Println("----------")
 
 	date := date{now.Year(), now.Month(), now.Day()}
-	client := &http.Client{}
+	client := initClient(&config)
 	allImages := make(map[int][]searchResult)
 	totalMemories := 0
 

@@ -15,6 +15,8 @@ type config struct {
 	ExcludedTags   []string `json:"excludedTags"`
 	NoOfYears      int      `json:"noOfYears"`
 	MaxMemorySize  int      `json:"maxMemorySize"`
+	MtlsCertFile   string   `json:"mTLSCertFile"`
+	MtlsKeyFile    string   `json:"mTLSKeyFile"`
 }
 
 type date struct {
