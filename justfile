@@ -25,7 +25,7 @@ clean:
     rm -f {{ pkgname }} {{ pkgname }}-amd64 {{ pkgname }}-arm64
     rm -f {{ pkgname }}*.tar.gz
 
-gh_token := `cat ~/.config/github_token`
+release_notes := `git-cliff --latest --github-token $(cat ~/.config/github_token)`
 release: aur
-    gh release create "{{ git_version }} --notes "$$(git-cliff --latest --github-token {{ gh_token }}" "{{ pkgname }}-*.tar.gz"
+    gh release create "{{ git_version }}" --notes "{{ release_notes }}" "{{ pkgname }}-*.tar.gz"
     just clean
